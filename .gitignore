@@ -1,0 +1,4 @@
+.build/
+Acetyl.app/
+.DS_Store
+__pycache__/

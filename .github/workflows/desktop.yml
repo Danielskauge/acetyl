@@ -1,0 +1,32 @@
+name: Desktop tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and virtual desktop
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pyqt5 qtwayland5 libqt5svg5 xvfb xauth openbox
+      - name: Exercise the full session on X11
+        run: |
+          xvfb-run -a -s "-screen 0 1440x900x24" sh -ec '
+            openbox > /tmp/acetyl-openbox.log 2>&1 &
+            sleep 1
+            /usr/bin/python3 -m unittest discover -s ubuntu -v
+          '
+      - name: Check per-user installation
+        run: |
+          HOME="$RUNNER_TEMP/acetyl-home" ./ubuntu/install.sh
+          test -s "$RUNNER_TEMP/acetyl-home/.local/share/applications/acetyl.desktop"
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./build.sh
+      - run: codesign --verify --strict Acetyl.app
