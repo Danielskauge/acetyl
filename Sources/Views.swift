@@ -27,42 +27,17 @@ struct Target: View {
     }
 }
 
-struct Dial: View {
-    let phase: Session.Phase
-    let remaining: Double
-    let duration: Double
-    var body: some View {
-        ZStack {
-            ForEach(0..<120, id: \.self) { i in
-                let major = i % 10 == 0
-                let filled = Double(i) / 120 < 1 - remaining / max(1, duration)
-                Rectangle()
-                    .fill(filled ? accent : ink.opacity(major ? 0.72 : 0.25))
-                    .frame(width: major ? 1.6 : 1, height: major ? 14 : 6)
-                    .offset(y: major ? -101 : -105)
-                    .rotationEffect(.degrees(Double(i) * 3))
-            }
-            Text(clockText(remaining)).font(.system(size: 46, weight: .medium)).monospacedDigit()
-            Text(phase == .paused ? "PAUSED" : "WORK").font(.caption.bold()).tracking(2).offset(y: 42)
-        }.frame(width: 220, height: 220)
-    }
-}
-
 struct Completion: View {
-    let minutes: Int
     let dismiss: () -> Void
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "checkmark.circle").font(.system(size: 38)).foregroundStyle(accent)
-            Text("Time’s up").font(.system(size: 52, weight: .semibold)).tracking(-1.5)
-            Text("Your \(minutes)-minute work session is complete.")
-                .font(.system(size: 18)).foregroundStyle(cream.opacity(0.85))
+        VStack(spacing: 24) {
+            Text("Session complete").font(.system(size: 34, weight: .medium))
             Button(action: dismiss) {
                 Text("Dismiss").font(.system(size: 16, weight: .semibold))
                     .padding(.horizontal, 36).padding(.vertical, 13)
                     .foregroundStyle(charcoal).background(cream, in: Capsule())
-            }.buttonStyle(.plain).padding(.top, 18)
+            }.buttonStyle(.plain)
         }.foregroundStyle(cream).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -141,7 +116,7 @@ struct Home: View {
     @ObservedObject var app: Controller
 
     static func size(active: Bool) -> CGSize {
-        CGSize(width: 360, height: active ? 492 : 330)
+        CGSize(width: 360, height: active ? 364 : 330)
     }
     @AppStorage("seconds") var seconds = 60
     @AppStorage("minutes") var minutes = 60
@@ -161,7 +136,8 @@ struct Home: View {
             }
             Spacer()
             if active {
-                Dial(phase: app.session.phase, remaining: app.left, duration: app.session.duration)
+                Text(clockText(app.left)).font(.system(size: 54, weight: .medium))
+                    .monospacedDigit().foregroundStyle(app.session.phase == .paused ? muted : ink)
                 Spacer()
                 Button("End session") { app.reset() }.foregroundStyle(muted)
                 Spacer()

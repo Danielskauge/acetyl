@@ -169,7 +169,7 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
             panel.hidesOnDeactivate = false
             panel.level = .screenSaver
             panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-            panel.contentView = NSHostingView(rootView: Completion(minutes: Int(session.duration / 60)) {
+            panel.contentView = NSHostingView(rootView: Completion {
                 self.dismissCompletion()
             })
             panel.orderFrontRegardless()

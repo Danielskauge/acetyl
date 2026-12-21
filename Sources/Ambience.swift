@@ -2,7 +2,7 @@ import AVFoundation
 import SwiftUI
 
 final class Ambience: ObservableObject {
-    static let choices = ["Off", "Brown noise", "Light rain", "Soft wind"]
+    static let choices = ["Off", "Brown noise", "Light rain", "Soft wind", "Orbit"]
     @Published var selection = UserDefaults.standard.string(forKey: "ambience") ?? "Off" {
         didSet {
             UserDefaults.standard.set(selection, forKey: "ambience")

@@ -14,10 +14,7 @@
 }
 body{overflow-x:hidden;margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 main{width:min(100% - 36px,480px);min-height:100svh;margin:auto;padding:54px 0;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center}
-.dial{width:166px;aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate}
-.dial:before{content:"";position:absolute;inset:-95%;background:radial-gradient(closest-side,var(--glow),transparent);z-index:-1;pointer-events:none}
-.dial:after{content:"";position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(currentColor 0 .65deg,transparent .65deg 6deg);mask:radial-gradient(closest-side,transparent 91%,black 92%);opacity:.45}
-svg{width:100%;height:auto}
+.point{width:44px;height:44px;background:var(--accent);border-radius:50%;box-shadow:0 0 48px 10px var(--glow),0 0 125px 60px var(--glow)}
 h1{font:400 52px/1.05 ui-serif,"New York",Georgia,serif;letter-spacing:-1.6px;margin:24px 0 13px}
 p{color:var(--muted);margin:0 0 32px;font-size:16px}
 button,a{font:inherit;color:inherit;cursor:pointer;text-underline-offset:3px}
@@ -38,23 +35,12 @@ code{font-size:12px;overflow-wrap:anywhere;flex:1}
 .cmd button{color:var(--ink);padding:5px 9px;border-radius:6px;background:var(--fill);font-size:13px}
 footer{margin-top:36px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 footer a:hover{color:var(--ink)}
-@media(max-height:720px){main{padding:26px 0}.dial{width:118px}h1{font-size:42px;margin-top:18px}p{margin-bottom:20px}footer{margin-top:24px}}
+@media(max-height:720px){main{padding:26px 0}h1{font-size:42px;margin-top:18px}p{margin-bottom:20px}footer{margin-top:24px}}
 </style>
 </head>
 <body>
 <main>
-  <div class="dial" aria-hidden="true">
-    <svg viewBox="0 0 166 166">
-      <g fill="none" stroke="currentColor" opacity=".2">
-        <circle cx="83" cy="83" r="62"/><circle cx="83" cy="83" r="42"/>
-      </g>
-      <circle cx="83" cy="83" r="21" fill="currentColor"/>
-      <path d="M83 61v44M61 83h44" stroke="var(--bg)" stroke-width="3"/>
-      <circle cx="83" cy="83" r="11" fill="var(--bg)"/>
-      <circle cx="83" cy="83" r="5" fill="var(--accent)"/>
-      <circle cx="83" cy="4" r="4" fill="var(--accent)"/>
-    </svg>
-  </div>
+  <div class="point" aria-hidden="true"></div>
   <h1>Acetyl</h1>
   <p>One quiet minute before work.<br>A clear signal to stop.</p>
   <div class="os" role="group" aria-label="Operating system">

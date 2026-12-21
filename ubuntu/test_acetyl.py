@@ -94,7 +94,7 @@ class DesktopTest(unittest.TestCase):
             cover.assert_not_called()
         self.assertTrue(h.timer.isActive())
         self.assertEqual(h.phase, "work")
-        self.assertEqual(h.dial.clock, "60:00")
+        self.assertEqual(h.clock.text(), "60:00")
         clock.return_value += 3600
         h.tick()
         self.check_cover("done")
@@ -123,7 +123,7 @@ class DesktopTest(unittest.TestCase):
         clock.return_value = 38
         h.tick()
         self.assertFalse(h.overlays)
-        self.assertEqual(h.dial.clock, "51:59")
+        self.assertEqual(h.clock.text(), "51:59")
         self.assertTrue(h.isMinimized())
         clock.return_value = 37 + 52 * 60
         h.tick()

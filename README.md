@@ -9,7 +9,7 @@ Acetyl is a small focus timer for macOS and Ubuntu. Start a session with fixatio
 <p align="center">
   <img src="docs/home.png" width="29%" alt="Setup with one minute of fixation and 60 minutes of work">
   <img src="docs/gaze.png" width="32%" alt="A small crosshair and bull’s-eye centered on a dark screen">
-  <img src="docs/done.png" width="32%" alt="Full-screen Time’s up message with a Dismiss button">
+  <img src="docs/done.png" width="32%" alt="Full-screen Session complete message with a Dismiss button">
 </p>
 
 There are no automatic cycles, streaks, or accounts. Acetyl saves your settings locally. It never uses a camera or tracks your gaze.
@@ -22,9 +22,9 @@ During fixation, rest your eyes on the center of the target and blink naturally.
 
 The defaults are **60 seconds** and **60 minutes**. Both menus offer 30, 45, 60, and 90 in their respective units. Choose **Custom…** to drag a slider or type a value from 1–120 seconds or 1–240 minutes.
 
-**Ambience** is off by default. Choose **Brown noise**, **Light rain**, or **Soft wind** and press play for a ten-second preview. Use your computer’s volume controls for ambience. The speaker button controls timer chimes separately. Your selection carries over to the next session.
+**Ambience** is off by default. Choose **Brown noise**, **Light rain**, **Soft wind**, or **Orbit** (slow synth chords and a sparse melody) and press play for a ten-second preview. Use your computer’s volume controls for ambience. The speaker button controls timer chimes separately. Your selection carries over to the next session.
 
-The sound starts when work begins, pauses with the work timer, and stops when the session ends. You can change it mid-session. All three stereo loops are synthesized and bundled with the app, so playback works offline.
+The sound starts when work begins, pauses with the work timer, and stops when the session ends. You can change it mid-session. All four stereo loops are synthesized and bundled with the app, so playback works offline.
 
 During work, click the Mac menu bar countdown or restore the Ubuntu window from the dock to pause, resume, or end early. On Ubuntu, a tray menu is also available on supported desktops. Closing the controls keeps the timer running. Quitting the app ends the session.
 
@@ -52,7 +52,7 @@ sudo apt install python3-pyqt5 python3-pyqt5.qtmultimedia libqt5multimedia5-plug
 
 You can also launch directly with `/usr/bin/python3 ubuntu/acetyl.py`. To update the installed copy, run the installer again from the updated source.
 
-Acetyl requests a full-screen window on each display. During fixation, only the display where you started the session shows the target. At the end, each display shows **Time’s up**. [GNOME’s focus rules](https://blogs.gnome.org/shell-dev/2024/09/20/understanding-gnome-shells-focus-stealing-prevention/) can keep a background window behind another app, especially on Wayland. Acetyl also sends a desktop notification. Try a one-minute work session on your desktop to check its behavior.
+Acetyl requests a full-screen window on each display. During fixation, only the display where you started the session shows the target. At the end, each display shows **Session complete**. [GNOME’s focus rules](https://blogs.gnome.org/shell-dev/2024/09/20/understanding-gnome-shells-focus-stealing-prevention/) can keep a background window behind another app, especially on Wayland. Acetyl also sends a desktop notification. Try a one-minute work session on your desktop to check its behavior.
 
 ### macOS
 
@@ -77,7 +77,7 @@ The one-minute default is a design choice. The practical question is whether the
 
 ## Development
 
-The original audio files are included. To regenerate them, run `python3 Audio/generate.py` with NumPy and SciPy installed.
+The original audio files are included. To regenerate them, run `python3 Audio/generate.py` and `python3 Audio/orbit.py` with NumPy and SciPy installed.
 
 The Mac app uses SwiftUI and AppKit. The Ubuntu app uses Python and Qt 5. The two implementations run locally and have separate timer tests.
 

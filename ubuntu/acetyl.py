@@ -6,15 +6,15 @@ import sys
 import time
 from pathlib import Path
 
-from PyQt5.QtCore import QProcess, QSettings, Qt, QTimer, QRectF, QUrl
+from PyQt5.QtCore import QProcess, QSettings, Qt, QTimer, QUrl
 from PyQt5.QtMultimedia import QSoundEffect
-from PyQt5.QtGui import QColor, QFont, QIcon, QPainter, QPen
+from PyQt5.QtGui import QColor, QIcon, QPainter
 from PyQt5.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QMenu,
     QPushButton, QSlider, QSpinBox, QSystemTrayIcon, QVBoxLayout, QWidget,
 )
 
-INK, PAPER, ORANGE = "#1f201f", "#f7f6f0", "#fa521f"
+INK, PAPER = "#1f201f", "#f7f6f0"
 ICON = str(Path(__file__).with_name("acetyl.svg"))
 STYLE = """
 QWidget { color: #1f201f; font-size: 15px; }
@@ -32,7 +32,7 @@ QMenu::separator { height: 1px; background: #dcdcd6; }
 #primary:hover, #primary:focus { background: #383936; }
 #overlay { background: #1f201f; }
 #overlay QLabel { color: #f7f6f0; font-size: 18px; }
-#overlay #title { font-size: 52px; font-weight: 600; }
+#overlay #title { font-size: 34px; font-weight: 500; }
 #dismiss { background: #f7f6f0; color: #1f201f; border-radius: 22px; font-weight: 600; }
 #dismiss:hover { background: #deded7; }
 QSpinBox { color: #1f201f; background: white; padding: 5px; }
@@ -166,7 +166,7 @@ class Duration(QWidget):
 
 
 class Ambience(QWidget):
-    choices = ("Off", "Brown noise", "Light rain", "Soft wind")
+    choices = ("Off", "Brown noise", "Light rain", "Soft wind", "Orbit")
 
     def __init__(self, home):
         super().__init__()
@@ -245,33 +245,6 @@ class Ambience(QWidget):
             old.deleteLater()
 
 
-class Dial(QWidget):
-    def __init__(self):
-        super().__init__()
-        self.setFixedSize(220, 220)
-        self.clock, self.state, self.fraction = "", "", 0
-
-    def paintEvent(self, event):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.Antialiasing)
-        p.translate(110, 110)
-        dark = self.palette().windowText().color().lightness() > 128
-        major_color, minor_color = ("#c8c8bf", "#595a55") if dark else ("#555650", "#bfbfb9")
-        for i in range(120):
-            major = i % 10 == 0
-            color = ORANGE if i < self.fraction * 120 else (major_color if major else minor_color)
-            p.setPen(QPen(QColor(color), 1.6 if major else 1))
-            p.drawLine(0, -108, 0, -94 if major else -102)
-            p.rotate(3)
-        p.setPen(self.palette().windowText().color())
-        for text, size, offset in [(self.clock, 43, 0), (self.state, 12, 42)]:
-            font = QFont()
-            font.setPixelSize(size)
-            font.setWeight(QFont.DemiBold)
-            p.setFont(font)
-            p.drawText(QRectF(-110, offset - 30, 220, 60), Qt.AlignCenter, text)
-
-
 class Overlay(QWidget):
     def __init__(self, owner, screen, gaze, target):
         flags = Qt.Window | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
@@ -279,7 +252,7 @@ class Overlay(QWidget):
         self.owner, self.gaze, self.target = owner, gaze, target
         self.setObjectName("overlay")
         self.setAttribute(Qt.WA_StyledBackground)
-        self.setWindowTitle("Acetyl" if gaze else "Time’s up")
+        self.setWindowTitle("Acetyl" if gaze else "Session complete")
         self.winId()
         self.windowHandle().setScreen(screen)
         self.setGeometry(screen.geometry())
@@ -289,15 +262,11 @@ class Overlay(QWidget):
             box = QVBoxLayout(self)
             box.setSpacing(16)
             box.addStretch()
-            mark = QLabel("✓")
-            mark.setStyleSheet("color: #fa521f; font-size: 40px;")
-            title = QLabel("Time’s up")
+            title = QLabel("Session complete")
             title.setObjectName("title")
-            detail = QLabel(f"Your {owner.work.value}-minute work session is complete.")
+            box.addWidget(title, 0, Qt.AlignCenter)
             dismiss = button("Dismiss", owner.reset, "dismiss")
             dismiss.setFixedSize(148, 44)
-            for item in (mark, title, detail):
-                box.addWidget(item, 0, Qt.AlignCenter)
             box.addSpacing(16)
             box.addWidget(dismiss, 0, Qt.AlignCenter)
             box.addStretch()
@@ -361,8 +330,9 @@ class Acetyl(QWidget):
         self.rule = QWidget()
         self.rule.setFixedHeight(1)
         self.rule.setObjectName("rule")
-        self.dial = Dial()
-        box.addWidget(self.dial, 0, Qt.AlignCenter)
+        self.clock = QLabel()
+        self.clock.setStyleSheet("font-size: 54px; font-weight: 500;")
+        box.addWidget(self.clock, 0, Qt.AlignCenter)
         self.end = button("End session", self.reset)
         box.addWidget(self.end)
         self.ambience = Ambience(self)
@@ -390,10 +360,10 @@ class Acetyl(QWidget):
     def layout_mode(self, active):
         for item in (self.fix, self.work):
             item.setVisible(not active)
-        self.dial.setVisible(active)
+        self.clock.setVisible(active)
         self.end.setVisible(active)
         self.ambience.preview.setVisible(not active and self.ambience.name != "Off")
-        self.setFixedSize(360, 492 if active else 330)
+        self.setFixedSize(360, 364 if active else 330)
 
     def toggle_sound(self):
         self.sound = not self.sound
@@ -505,11 +475,8 @@ class Acetyl(QWidget):
             self.finish()
             return
         minutes, seconds = divmod(math.ceil(left), 60)
-        self.dial.clock = f"{minutes:02}:{seconds:02}"
-        self.dial.state = self.phase.upper()
-        self.dial.fraction = 1 - left / (self.work.value * 60)
-        self.dial.update()
-        title = f"Acetyl · {self.dial.clock}" + (" · Paused" if self.phase == "paused" else "")
+        self.clock.setText(f"{minutes:02}:{seconds:02}")
+        title = f"Acetyl · {self.clock.text()}" + (" · Paused" if self.phase == "paused" else "")
         self.setWindowTitle(title)
         self.status.setText(title)
         self.tray.setToolTip(title)
@@ -518,14 +485,14 @@ class Acetyl(QWidget):
         self.ambience.stop()
         self.timer.stop()
         self.phase = "done"
-        self.status.setText("Time’s up")
-        self.tray.setToolTip("Time’s up")
+        self.status.setText("Session complete")
+        self.tray.setToolTip("Session complete")
         self.hide()
         self.cover()
         self.chime("complete")
         if shutil.which("notify-send"):
             QProcess.startDetached("notify-send", ["--app-name=Acetyl", "--hint=boolean:suppress-sound:true",
-                                                   "--icon=" + ICON, "Time’s up", "Your work session is complete."])
+                                                   "--icon=" + ICON, "Session complete"])
 
     def reset(self):
         self.ambience.stop()
