@@ -4,7 +4,7 @@
 
 **One quiet minute before work. A clear signal to stop.**
 
-Acetyl is a small focus timer for macOS and Ubuntu. Start a session and your desktop gives way to a single, stationary point. When the point disappears, your work timer starts. When time is up, a full-screen message stays until you dismiss it, even with sound off.
+Acetyl is a small focus timer for macOS and Ubuntu. Start a session with fixation enabled and your desktop gives way to a single, stationary point. When the point disappears, your work timer starts. When time is up, a full-screen message stays until you dismiss it, even with sound off.
 
 <p align="center">
   <img src="docs/home.png" width="29%" alt="Setup with one minute of fixation and 60 minutes of work">
@@ -16,13 +16,15 @@ There are no automatic cycles, streaks, or accounts. Acetyl saves your settings 
 
 ## Try it
 
-Open the task you want to work on first. Start Acetyl, choose your durations, and click **Start session**. Rest your eyes on the center of the target and blink naturally. **Space** skips straight to work. **Esc** cancels fixation.
+Open the task you want to work on first. Start Acetyl, choose your durations, and click **Start session**. Choose **Fixation → Off** to start work immediately. Acetyl remembers this choice and still shows the full-screen ending.
+
+During fixation, rest your eyes on the center of the target and blink naturally. **Space** skips straight to work. **Esc** cancels fixation.
 
 The defaults are **60 seconds** and **60 minutes**. Both menus offer 30, 45, 60, and 90 in their respective units. Choose **Custom…** to drag a slider or type a value from 1–120 seconds or 1–240 minutes.
 
-**Ambience** is off by default. Choose **Brown noise**, **Light rain**, or **Soft wind** and press play for a ten-second preview. The slider controls ambience volume. The speaker button controls timer chimes separately. Your selection and volume carry over to the next session.
+**Ambience** is off by default. Choose **Brown noise**, **Light rain**, or **Soft wind** and press play for a ten-second preview. Use your computer’s volume controls for ambience. The speaker button controls timer chimes separately. Your selection carries over to the next session.
 
-The sound starts when fixation ends, pauses with the work timer, and stops when the session ends. You can change it mid-session. All three stereo loops are synthesized and bundled with the app, so playback works offline.
+The sound starts when work begins, pauses with the work timer, and stops when the session ends. You can change it mid-session. All three stereo loops are synthesized and bundled with the app, so playback works offline.
 
 During work, click the Mac menu bar countdown or restore the Ubuntu window from the dock to pause, resume, or end early. On Ubuntu, a tray menu is also available on supported desktops. Closing the controls keeps the timer running. Quitting the app ends the session.
 

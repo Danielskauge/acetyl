@@ -3,6 +3,9 @@ import Foundation
 enum DurationSetting: String, CaseIterable {
     case fixation = "seconds", work = "minutes"
     var range: ClosedRange<Int> { self == .fixation ? 1...120 : 1...240 }
+    func acceptsSavedValue(_ value: Int) -> Bool {
+        range.contains(value) || (self == .fixation && value == 0)
+    }
     func parse(_ text: String) -> Int? {
         guard let n = Int(text), range.contains(n) else { return nil }
         return n
@@ -18,6 +21,7 @@ struct Session {
 
     mutating func begin(seconds: Int, minutes: Int, now: Date) {
         duration = Double(minutes * 60)
+        if seconds == 0 { work(now: now); return }
         phase = .gaze
         deadline = now.addingTimeInterval(Double(seconds))
     }

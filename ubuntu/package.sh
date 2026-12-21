@@ -9,7 +9,7 @@ install -m 644 ubuntu/acetyl.py ubuntu/acetyl.svg "$app/"
 install -m 644 Audio/*.wav "$app/Audio/"
 cat > "$root/DEBIAN/control" <<'PKG'
 Package: acetyl
-Version: 1.0.0
+Version: 1.0.1
 Architecture: all
 Section: utils
 Priority: optional

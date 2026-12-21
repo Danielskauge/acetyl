@@ -21,7 +21,6 @@ QWidget { color: #1f201f; font-size: 15px; }
 #home, QDialog, QMenu { background: #f7f6f0; }
 #brand { font-size: 22px; font-weight: 600; }
 #row { border-top: 1px solid #dcdcd6; }
-#hint { font-size: 12px; color: #646460; }
 QPushButton { border: none; padding: 7px 9px; border-radius: 9px; }
 QPushButton:hover, QPushButton:focus { background: #e8e7e1; }
 QPushButton::menu-indicator { width: 0; }
@@ -45,7 +44,6 @@ QWidget { color: #f7f6f0; }
 #home, QDialog, QMenu { background: #1f201f; }
 #row { border-top: 1px solid #424340; }
 #rule, QMenu::separator { background: #424340; }
-#hint { color: #b8b9b3; }
 QPushButton:hover, QPushButton:focus, QMenu::item:selected { background: #383936; }
 #primary { background: #f7f6f0; color: #1f201f; }
 #primary:hover, #primary:focus { background: #deded7; }
@@ -115,18 +113,24 @@ class Duration(QWidget):
         self.select(settings.value(unit, 60, type=int))
 
     def title(self, n):
+        if n == 0:
+            return "Off"
         if self.unit == "seconds" and n % 60:
             return f"{n} sec"
         return f"{n // 60 if self.unit == 'seconds' else n} min"
 
     def select(self, n):
-        self.value = n if 1 <= n <= self.limit else 60
+        minimum = 0 if self.unit == "seconds" else 1
+        self.value = n if minimum <= n <= self.limit else 60
         self.settings.setValue(self.unit, self.value)
         self.selector.setText("▾   " + self.title(self.value))
 
     def populate(self):
         self.menu.clear()
-        for n in sorted({30, 45, 60, 90, self.value}):
+        options = {30, 45, 60, 90, self.value}
+        if self.unit == "seconds":
+            options.add(0)
+        for n in sorted(options):
             action = self.menu.addAction(self.title(n))
             action.setCheckable(True)
             action.setChecked(n == self.value)
@@ -146,7 +150,7 @@ class Duration(QWidget):
         slider.setMinimumWidth(235)
         for control in (spin, slider):
             control.setRange(1, self.limit)
-            control.setValue(self.value)
+            control.setValue(self.value or 60)
             box.addWidget(control)
         slider.valueChanged.connect(spin.setValue)
         spin.valueChanged.connect(slider.setValue)
@@ -173,15 +177,14 @@ class Ambience(QWidget):
         self.timeout.timeout.connect(self.stop)
         self.setObjectName("row")
         self.setAttribute(Qt.WA_StyledBackground)
-        box = QVBoxLayout(self)
-        box.setContentsMargins(0, 0, 0, 0)
-        box.setSpacing(0)
-        top = QWidget()
-        top.setFixedHeight(56)
-        row = QHBoxLayout(top)
+        self.setFixedHeight(56)
+        row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(QLabel("Ambience"))
         row.addStretch()
+        self.preview = button("▶", self.toggle_preview)
+        self.preview.setToolTip("Preview for 10 seconds")
+        row.addWidget(self.preview)
         self.selector = QPushButton()
         self.selector.setAccessibleName("Ambience")
         self.selector.setCursor(Qt.PointingHandCursor)
@@ -192,24 +195,6 @@ class Ambience(QWidget):
             action.setCheckable(True)
             action.triggered.connect(lambda checked, n=name: self.choose(n))
         row.addWidget(self.selector)
-        box.addWidget(top)
-        self.controls = QWidget()
-        self.controls.setFixedHeight(40)
-        controls = QHBoxLayout(self.controls)
-        controls.setContentsMargins(0, 0, 0, 10)
-        self.preview = button("▶", self.toggle_preview)
-        self.preview.setToolTip("Preview for 10 seconds")
-        controls.addWidget(self.preview)
-        self.level = QSlider(Qt.Horizontal)
-        self.level.setRange(0, 100)
-        self.level.setValue(home.settings.value("ambientVolume", 35, type=int))
-        self.level.setAccessibleName("Ambience volume")
-        self.level.valueChanged.connect(self.volume)
-        controls.addWidget(self.level)
-        self.percent = QLabel(f"{self.level.value()}%")
-        self.percent.setMinimumWidth(40)
-        controls.addWidget(self.percent)
-        box.addWidget(self.controls)
         name = home.settings.value("ambience", "Off")
         self.choose(name if name in self.choices else "Off")
 
@@ -220,17 +205,9 @@ class Ambience(QWidget):
         self.selector.setText("▾   " + name)
         for item in self.selector.menu().actions():
             item.setChecked(item.text() == name)
-        self.controls.setVisible(name != "Off")
-        self.setFixedHeight(56 if name == "Off" else 96)
-        self.home.resize_home()
+        self.preview.setVisible(name != "Off" and self.home.phase == "ready")
         if self.home.phase == "work":
             self.play()
-
-    def volume(self, n):
-        self.percent.setText(f"{n}%")
-        self.home.settings.setValue("ambientVolume", n)
-        if self.player:
-            self.player.setVolume(n / 100)
 
     def toggle_preview(self):
         if self.player:
@@ -249,7 +226,6 @@ class Ambience(QWidget):
             path = path.parent.parent.parent / "Audio" / path.name
         self.player = QSoundEffect(self)
         self.player.setLoopCount(QSoundEffect.Infinite)
-        self.player.setVolume(self.level.value() / 100)
         self.player.statusChanged.connect(self.check_audio)
         self.player.setSource(QUrl.fromLocalFile(str(path)))
         if self.player:
@@ -258,12 +234,11 @@ class Ambience(QWidget):
     def check_audio(self):
         if self.player and self.player.status() == QSoundEffect.Error:
             self.stop()
-            self.percent.setText("Audio unavailable")
+            self.selector.setText("Audio unavailable")
 
     def stop(self):
         self.timeout.stop()
         self.preview.setText("▶")
-        self.percent.setText(f"{self.level.value()}%")
         if self.player:
             old, self.player = self.player, None
             old.stop()
@@ -397,11 +372,6 @@ class Acetyl(QWidget):
         self.primary = button("Start session   →", self.action, "primary")
         self.primary.setFixedHeight(50)
         box.addWidget(self.primary)
-        self.hint = QLabel("Esc to cancel fixation  ·  Space to skip")
-        self.hint.setObjectName("hint")
-        self.hint.setAlignment(Qt.AlignCenter)
-        self.hint.setContentsMargins(0, 12, 0, 0)
-        box.addWidget(self.hint)
         self.tray = QSystemTrayIcon(QIcon(ICON), self)
         menu = QMenu(self)
         self.status = menu.addAction("Acetyl", self.reveal)
@@ -418,17 +388,12 @@ class Acetyl(QWidget):
         self.timer.setInterval(250)
 
     def layout_mode(self, active):
-        for item in (self.fix, self.work, self.hint):
+        for item in (self.fix, self.work):
             item.setVisible(not active)
         self.dial.setVisible(active)
         self.end.setVisible(active)
-        self.ambience.preview.setVisible(not active)
-        self.resize_home()
-
-    def resize_home(self):
-        active = self.phase in ("work", "paused")
-        height = 492 if active else 356
-        self.setFixedSize(360, height + (40 if self.settings.value("ambience") != "Off" else 0))
+        self.ambience.preview.setVisible(not active and self.ambience.name != "Off")
+        self.setFixedSize(360, 492 if active else 330)
 
     def toggle_sound(self):
         self.sound = not self.sound
@@ -453,12 +418,15 @@ class Acetyl(QWidget):
         t = now()
         if self.phase == "ready":
             self.ambience.stop()
+            self.focus_screen = self.screen().name()
+            self.timer.start()
+            if self.fix.value == 0:
+                self.start_work(t)
+                return
             self.phase = "gaze"
             self.deadline = t + self.fix.value
-            self.focus_screen = self.screen().name()
             self.cover()
             self.hide()
-            self.timer.start()
         elif self.phase == "work":
             if t >= self.deadline:
                 self.finish()
@@ -521,7 +489,8 @@ class Acetyl(QWidget):
         self.showMinimized()
         if now() < self.deadline:
             self.ambience.play()
-            self.chime("message")
+            if self.fix.value:
+                self.chime("message")
         self.tick()
 
     def tick(self):

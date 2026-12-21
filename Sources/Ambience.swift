@@ -10,12 +10,6 @@ final class Ambience: ObservableObject {
             if working { play() }
         }
     }
-    @Published var volume = (UserDefaults.standard.object(forKey: "ambientVolume") as? Double) ?? 0.35 {
-        didSet {
-            UserDefaults.standard.set(volume, forKey: "ambientVolume")
-            player?.setVolume(Float(volume), fadeDuration: 0.08)
-        }
-    }
     @Published private(set) var previewing = false
     @Published private(set) var failed = false
     private var player: AVAudioPlayer?
@@ -23,6 +17,7 @@ final class Ambience: ObservableObject {
     private var working = false
 
     func sync(_ phase: Session.Phase) {
+        if previewing { stop() }
         working = phase == .work
         if working { play() }
         else { stop() }
@@ -46,7 +41,7 @@ final class Ambience: ObservableObject {
         audio.numberOfLoops = -1
         audio.volume = 0
         guard audio.play() else { failed = true; return }
-        audio.setVolume(Float(volume), fadeDuration: 0.8)
+        audio.setVolume(1, fadeDuration: 0.8)
         player = audio
     }
 
@@ -67,32 +62,21 @@ struct AmbienceRow: View {
     let ready: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Ambience").font(.system(size: 16, weight: .medium))
-                Spacer()
-                Picker("Ambience", selection: $audio.selection) {
-                    ForEach(Ambience.choices, id: \.self) { Text($0).tag($0) }
-                }.labelsHidden().pickerStyle(.menu).menuStyle(.borderlessButton).fixedSize()
-            }.frame(height: 56)
-            if audio.selection != "Off" {
-                HStack(spacing: 12) {
-                    if ready {
-                        Button(action: audio.preview) {
-                            Image(systemName: audio.previewing ? "stop.circle.fill" : "play.circle")
-                                .font(.system(size: 21))
-                        }.help(audio.previewing ? "Stop preview" : "Preview for 10 seconds")
-                    }
-                    if audio.failed {
-                        Text("Audio unavailable").font(.caption)
-                    } else {
-                        Slider(value: $audio.volume, in: 0...1).tint(ink)
-                            .accessibilityLabel("Ambience volume")
-                        Text("\(Int((audio.volume * 100).rounded()))%").monospacedDigit()
-                            .font(.caption).foregroundStyle(muted).frame(width: 36)
-                    }
-                }.frame(height: 28).padding(.bottom, 12)
+        HStack {
+            Text("Ambience").font(.system(size: 16, weight: .medium))
+            Spacer()
+            if audio.failed {
+                Image(systemName: "exclamationmark.triangle").help("Audio unavailable")
             }
-        }
+            if ready && audio.selection != "Off" {
+                Button(action: audio.preview) {
+                    Image(systemName: audio.previewing ? "stop.circle.fill" : "play.circle")
+                        .font(.system(size: 19))
+                }.help(audio.previewing ? "Stop preview" : "Preview for 10 seconds")
+            }
+            Picker("Ambience", selection: $audio.selection) {
+                ForEach(Ambience.choices, id: \.self) { Text($0).tag($0) }
+            }.labelsHidden().pickerStyle(.menu).menuStyle(.borderlessButton).fixedSize()
+        }.frame(height: 56)
     }
 }

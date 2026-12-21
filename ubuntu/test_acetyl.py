@@ -43,8 +43,7 @@ class DesktopTest(unittest.TestCase):
             self.assertIsNotNone(a.player, name)
             self.assertEqual(a.player.status(), a.player.Ready)
             self.assertTrue(a.player.isPlaying())
-            a.level.setValue(24)
-            self.assertAlmostEqual(a.player.volume(), .24, places=4)
+            self.assertAlmostEqual(a.player.volume(), 1.0)
             a.preview.click()
             self.assertIsNone(a.player)
         a.preview.click()
@@ -78,6 +77,27 @@ class DesktopTest(unittest.TestCase):
             bg = self.home.grab().toImage().pixelColor(5, 5)
             self.assertEqual(bg.lightness() < 128, dark)
             self.assertEqual(self.home.work.selector.palette().buttonText().color().lightness() > 128, dark)
+
+    @patch("acetyl.shutil.which", return_value=None)
+    @patch("acetyl.now")
+    def test_direct_start(self, clock, which):
+        h = self.home
+        h.fix.populate()
+        h.fix.menu.actions()[0].trigger()
+        self.assertEqual(h.fix.value, 0)
+        self.assertEqual(h.settings.value("seconds", type=int), 0)
+        h.work.populate()
+        self.assertNotIn("Off", [item.text() for item in h.work.menu.actions()])
+        clock.return_value = 100
+        with patch.object(h, "cover") as cover:
+            h.primary.click()
+            cover.assert_not_called()
+        self.assertTrue(h.timer.isActive())
+        self.assertEqual(h.phase, "work")
+        self.assertEqual(h.dial.clock, "60:00")
+        clock.return_value += 3600
+        h.tick()
+        self.check_cover("done")
 
     def test_controls(self):
         h = self.home

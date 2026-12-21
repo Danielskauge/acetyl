@@ -33,7 +33,7 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let defaults = UserDefaults.standard
         defaults.register(defaults: ["sound": true, "seconds": 60, "minutes": 60])
-        for setting in DurationSetting.allCases where !setting.range.contains(defaults.integer(forKey: setting.rawValue)) {
+        for setting in DurationSetting.allCases where !setting.acceptsSavedValue(defaults.integer(forKey: setting.rawValue)) {
             defaults.set(60, forKey: setting.rawValue)
         }
         let menu = NSMenu()
@@ -43,7 +43,7 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         main.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         main.addItem(withTitle: "Quit Acetyl", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         NSApp.mainMenu = menu
-        window = NSWindow(contentRect: NSRect(x: 0,y: 0,width: 360,height: 356),
+        window = NSWindow(contentRect: NSRect(x: 0,y: 0,width: 360,height: 330),
                           styleMask: [.titled,.closable,.miniaturizable], backing: .buffered, defer: false)
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
             if self?.ambience.previewing == true { self?.ambience.stop() }
@@ -70,7 +70,7 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
 
     func resizeHome() {
         let active = session.phase == .work || session.phase == .paused
-        window.setContentSize(Home.size(active: active, enabled: ambience.selection != "Off"))
+        window.setContentSize(Home.size(active: active))
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -83,6 +83,11 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func begin(_ seconds: Int, _ minutes: Int) {
+        session.begin(seconds: seconds, minutes: minutes, now: Date())
+        if session.phase == .work {
+            update()
+            return
+        }
         let screen = window.screen ?? NSScreen.main!
         let overlay = GazeWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false, screen: nil)
         overlay.setFrame(screen.frame, display: true)
@@ -94,7 +99,6 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         overlay.makeKeyAndOrderFront(nil)
         window.orderOut(nil)
         NSCursor.setHiddenUntilMouseMoves(true)
-        session.begin(seconds: seconds, minutes: minutes, now: Date())
     }
 
     func dismissGaze() {
@@ -124,14 +128,16 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
             if next.phase != session.phase { session = next }
         }
         if session.phase == .gaze { return }
-        if gaze != nil {
-            dismissGaze()
+        if session.phase == .done && gaze != nil { dismissGaze() }
+        if session.phase == .work && status == nil {
+            let fromFixation = gaze != nil
+            if fromFixation { dismissGaze() }
             status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
             status?.button?.target = self
             status?.button?.action = #selector(show)
             status?.button?.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
             NSApp.hide(nil)
-            if sound && session.phase == .work { NSSound(named: "Tink")?.play() }
+            if sound && fromFixation { NSSound(named: "Tink")?.play() }
         }
         let seconds = ceil(session.remaining(now: now))
         if left != seconds { left = seconds }

@@ -70,12 +70,13 @@ struct Completion: View {
 struct DurationRow: View {
     let label: String
     let setting: DurationSetting
-    let choices = [30, 45, 60, 90]
+    var choices: [Int] { setting == .fixation ? [0, 30, 45, 60, 90] : [30, 45, 60, 90] }
     @State private var editing = false
     @State private var draft = ""
     @Binding var value: Int
 
     func title(_ n: Int) -> String {
+        if n == 0 { return "Off" }
         if setting == .work { return "\(n) min" }
         return n % 60 == 0 ? "\(n / 60) min" : "\(n) sec"
     }
@@ -91,7 +92,7 @@ struct DurationRow: View {
                 }.pickerStyle(.inline).labelsHidden()
                 Divider()
                 Button("Custom…") {
-                    draft = String(value)
+                    draft = String(value == 0 ? 60 : value)
                     editing = true
                 }
             } label: {
@@ -115,7 +116,7 @@ struct DurationRow: View {
                             Text(setting.rawValue)
                         }
                         Slider(value: Binding(
-                            get: { Double(parsed ?? value) },
+                            get: { Double(parsed ?? max(1, value)) },
                             set: { draft = String(Int($0.rounded())) }
                         ), in: Double(range.lowerBound)...Double(range.upperBound), step: 1)
                         .accessibilityLabel(label)
@@ -138,22 +139,16 @@ struct DurationRow: View {
 
 struct Home: View {
     @ObservedObject var app: Controller
-    @ObservedObject var audio: Ambience
 
-    init(app: Controller) {
-        self.app = app
-        audio = app.ambience
-    }
-
-    static func size(active: Bool, enabled: Bool) -> CGSize {
-        CGSize(width: 360, height: (active ? 492 : 356) + (enabled ? 40 : 0))
+    static func size(active: Bool) -> CGSize {
+        CGSize(width: 360, height: active ? 492 : 330)
     }
     @AppStorage("seconds") var seconds = 60
     @AppStorage("minutes") var minutes = 60
     @AppStorage("sound") var sound = true
     var body: some View {
         let active = app.session.phase == .work || app.session.phase == .paused
-        let size = Self.size(active: active, enabled: audio.selection != "Off")
+        let size = Self.size(active: active)
         VStack(spacing: 0) {
             HStack {
                 Circle().fill(accent).frame(width: 10)
@@ -177,7 +172,7 @@ struct Home: View {
                 DurationRow(label: "Work", setting: .work, value: $minutes)
                 Divider()
             }
-            AmbienceRow(audio: audio, ready: !active)
+            AmbienceRow(audio: app.ambience, ready: !active)
             Divider()
             Spacer()
             Button {
@@ -191,11 +186,8 @@ struct Home: View {
                     .frame(maxWidth: .infinity).frame(height: 50)
                     .foregroundStyle(paper).background(ink, in: RoundedRectangle(cornerRadius: 14))
             }
-            if !active {
-                Text("Esc to cancel fixation  ·  Space to skip").font(.caption).foregroundStyle(muted).padding(.top, 12)
-            }
         }.buttonStyle(.plain).foregroundStyle(ink).padding(.horizontal, 32).padding(.bottom, 22)
             .padding(.top, 8).frame(width: size.width, height: size.height)
-            .onChange(of: audio.selection) { app.resizeHome() }.background(paper)
+            .background(paper)
     }
 }
