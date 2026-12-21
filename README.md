@@ -63,4 +63,4 @@ The one-minute default is a design choice. The practical question is whether the
 
 The Mac app uses SwiftUI and AppKit. The Ubuntu app uses Python and Qt 5. The two implementations run locally and have separate timer tests.
 
-`./build.sh` runs the Swift tests before building. On Ubuntu, run `/usr/bin/python3 -m unittest discover -s ubuntu -v` from a desktop session. [Desktop tests](https://github.com/Danielskauge/acetyl/actions/workflows/desktop.yml) exercise the Ubuntu interface on a virtual X11 display and build the Mac app.
+`./build.sh` runs the Swift tests before building. On Ubuntu, run `/usr/bin/python3 -m unittest discover -s ubuntu -v` from a desktop session. [Desktop tests](https://github.com/Danielskauge/acetyl/actions/workflows/desktop.yml) exercise the Ubuntu interface on virtual X11 (Openbox) and Wayland (Weston) desktops and build the Mac app.

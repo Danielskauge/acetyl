@@ -11,7 +11,7 @@ jobs:
       - name: Install Qt and virtual desktop
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pyqt5 qtwayland5 libqt5svg5 xvfb xauth openbox
+          sudo apt-get install -y python3-pyqt5 qtwayland5 libqt5svg5 xvfb xauth openbox weston
       - name: Exercise the full session on X11
         run: |
           xvfb-run -a -s "-screen 0 1440x900x24" sh -ec '
@@ -19,6 +19,20 @@ jobs:
             sleep 1
             /usr/bin/python3 -m unittest discover -s ubuntu -v
           '
+      - name: Exercise the full session on Wayland
+        env:
+          QT_QPA_PLATFORM: wayland
+          WAYLAND_DISPLAY: acetyl-test
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          weston --backend=headless --socket="$WAYLAND_DISPLAY" --width=1440 --height=900 --idle-time=0 &
+          compositor=$!
+          trap 'kill "$compositor" || true' EXIT
+          for attempt in {1..50}; do
+            test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" && break
+            sleep 0.1
+          done
+          /usr/bin/python3 -m unittest discover -s ubuntu -v
       - name: Check per-user installation
         run: |
           HOME="$RUNNER_TEMP/acetyl-home" ./ubuntu/install.sh
