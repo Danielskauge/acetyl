@@ -3,7 +3,8 @@ set -eu
 cd "$(dirname "$0")"
 dest="$HOME/.local/share/acetyl"
 apps="$HOME/.local/share/applications"
-mkdir -p "$dest" "$apps"
+mkdir -p "$dest/Audio" "$apps"
+install -m 644 ../Audio/*.wav "$dest/Audio/"
 install -m 644 acetyl.py acetyl.svg "$dest/"
 cat > "$apps/acetyl.desktop" <<DESKTOP
 [Desktop Entry]

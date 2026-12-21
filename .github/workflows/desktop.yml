@@ -11,9 +11,12 @@ jobs:
       - name: Install Qt and virtual desktop
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-pyqt5 qtwayland5 libqt5svg5 xvfb xauth openbox weston
+          sudo apt-get install -y python3-pyqt5 python3-pyqt5.qtmultimedia libqt5multimedia5-plugins qtwayland5 libqt5svg5 xvfb xauth openbox weston pulseaudio pulseaudio-utils
       - name: Exercise the full session on X11
         run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=acetyl
+          export PULSE_SINK=acetyl ACETYL_AUDIO_TEST=1
           xvfb-run -a -s "-screen 0 1440x900x24" sh -ec '
             openbox > /tmp/acetyl-openbox.log 2>&1 &
             sleep 1

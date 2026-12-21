@@ -1,3 +1,4 @@
+import os
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -26,6 +27,37 @@ class DesktopTest(unittest.TestCase):
         self.addCleanup(self.home.deleteLater)
         self.addCleanup(self.home.reset)
         QTest.qWait(100)
+
+    @unittest.skipUnless(os.getenv("ACETYL_AUDIO_TEST"), "requires a virtual sound device")
+    def test_playback(self):
+        h = self.home
+        a = h.ambience
+        self.assertEqual(a.name, "Off")
+        for name in a.choices[1:]:
+            a.choose(name)
+            a.preview.click()
+            for _ in range(100):
+                QTest.qWait(30)
+                if a.player and a.player.status() == a.player.Ready:
+                    break
+            self.assertIsNotNone(a.player, name)
+            self.assertEqual(a.player.status(), a.player.Ready)
+            self.assertTrue(a.player.isPlaying())
+            a.level.setValue(24)
+            self.assertAlmostEqual(a.player.volume(), .24, places=4)
+            a.preview.click()
+            self.assertIsNone(a.player)
+        a.preview.click()
+        h.action()
+        self.assertIsNone(a.player)
+        QTest.keyClick(h.overlays[0], Qt.Key_Space)
+        self.assertTrue(a.player.isPlaying())
+        h.action()
+        self.assertIsNone(a.player)
+        h.action()
+        self.assertTrue(a.player.isPlaying())
+        h.reset()
+        self.assertIsNone(a.player)
 
     def test_custom(self):
         def enter():

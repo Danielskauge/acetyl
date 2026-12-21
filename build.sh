@@ -7,6 +7,7 @@ mkdir -p .build "$app/MacOS" "$app/Resources"
 swiftc Sources/Session.swift Tests/main.swift -o .build/tests
 .build/tests
 swiftc Sources/*.swift -o "$app/MacOS/Acetyl"
+cp Audio/*.wav "$app/Resources/"
 cp Info.plist "$app/"
 "$app/MacOS/Acetyl" --icon
 iconutil -c icns .build/Acetyl.iconset -o "$app/Resources/Acetyl.icns"

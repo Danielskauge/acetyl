@@ -18,6 +18,10 @@ Open the task you want to work on first. Start Acetyl, choose your durations, an
 
 The defaults are **60 seconds** and **60 minutes**. Both menus offer 30, 45, 60, and 90 in their respective units. Choose **Custom…** to drag a slider or type a value from 1–120 seconds or 1–240 minutes.
 
+**Ambience** is off by default. Choose **Brown noise**, **Light rain**, or **Soft wind** and press play for a ten-second preview. The slider controls ambience volume. The speaker button controls timer chimes separately. Your selection and volume carry over to the next session.
+
+The sound starts when fixation ends, pauses with the work timer, and stops when the session ends. You can change it mid-session. All three stereo loops are synthesized and bundled with the app, so playback works offline.
+
 During work, click the Mac menu bar countdown or restore the Ubuntu window from the dock to pause, resume, or end early. On Ubuntu, a tray menu is also available on supported desktops. Closing the controls keeps the timer running. Quitting the app ends the session.
 
 ## Install
@@ -30,7 +34,7 @@ Use the system Python and Qt packages. The installer adds Acetyl to your Applica
 
 ```sh
 sudo apt update
-sudo apt install python3-pyqt5 qtwayland5 libqt5svg5 libnotify-bin pulseaudio-utils sound-theme-freedesktop
+sudo apt install python3-pyqt5 python3-pyqt5.qtmultimedia libqt5multimedia5-plugins qtwayland5 libqt5svg5 libnotify-bin pulseaudio-utils sound-theme-freedesktop
 ./ubuntu/install.sh
 ```
 
@@ -60,6 +64,8 @@ The idea came from a simple habit of picking a spot on a timer and looking at it
 The one-minute default is a design choice. The practical question is whether the ritual makes it easier for you to start the task you intended and notice when it’s time to stop.
 
 ## Development
+
+The original audio files are included. To regenerate them, run `python3 Audio/generate.py` with NumPy and SciPy installed.
 
 The Mac app uses SwiftUI and AppKit. The Ubuntu app uses Python and Qt 5. The two implementations run locally and have separate timer tests.
 

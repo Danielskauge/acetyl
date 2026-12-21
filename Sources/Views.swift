@@ -128,11 +128,22 @@ struct DurationRow: View {
 
 struct Home: View {
     @ObservedObject var app: Controller
+    @ObservedObject var audio: Ambience
+
+    init(app: Controller) {
+        self.app = app
+        audio = app.ambience
+    }
+
+    static func size(active: Bool, enabled: Bool) -> CGSize {
+        CGSize(width: 360, height: (active ? 492 : 356) + (enabled ? 40 : 0))
+    }
     @AppStorage("seconds") var seconds = 60
     @AppStorage("minutes") var minutes = 60
     @AppStorage("sound") var sound = true
     var body: some View {
         let active = app.session.phase == .work || app.session.phase == .paused
+        let size = Self.size(active: active, enabled: audio.selection != "Off")
         VStack(spacing: 0) {
             HStack {
                 Circle().fill(accent).frame(width: 10)
@@ -141,7 +152,7 @@ struct Home: View {
                 Button { sound.toggle() } label: {
                     Image(systemName: sound ? "speaker.wave.2" : "speaker.slash")
                         .font(.system(size: 16)).frame(width: 32, height: 32)
-                }.help(sound ? "Mute session sounds" : "Enable session sounds")
+                }.help(sound ? "Mute timer chimes" : "Enable timer chimes")
             }
             Spacer()
             if active {
@@ -155,8 +166,10 @@ struct Home: View {
                 Divider()
                 DurationRow(label: "Work", setting: .work, value: $minutes)
                 Divider()
-                Spacer()
             }
+            AmbienceRow(audio: audio, ready: !active)
+            Divider()
+            Spacer()
             Button {
                 if active { app.pause() }
                 else { app.begin(seconds, minutes) }
@@ -172,6 +185,7 @@ struct Home: View {
                 Text("Esc to cancel fixation  ·  Space to skip").font(.caption).foregroundStyle(muted).padding(.top, 12)
             }
         }.buttonStyle(.plain).foregroundStyle(ink).padding(.horizontal, 32).padding(.bottom, 22)
-            .padding(.top, 8).frame(width: 360, height: active ? 436 : 300).background(paper).environment(\.colorScheme, .light)
+            .padding(.top, 8).frame(width: size.width, height: size.height)
+            .onChange(of: audio.selection) { app.resizeHome() }.background(paper).environment(\.colorScheme, .light)
     }
 }

@@ -16,7 +16,12 @@ final class Shade: NSPanel {
 }
 
 final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
-    @Published var session = Session()
+    let ambience = Ambience()
+    @Published var session = Session() {
+        didSet {
+            if oldValue.phase != session.phase { ambience.sync(session.phase) }
+        }
+    }
     @Published var left = 0.0
     var window: NSWindow!
     var gaze: GazeWindow?
@@ -38,8 +43,11 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         main.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         main.addItem(withTitle: "Quit Acetyl", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         NSApp.mainMenu = menu
-        window = NSWindow(contentRect: NSRect(x: 0,y: 0,width: 360,height: 300),
+        window = NSWindow(contentRect: NSRect(x: 0,y: 0,width: 360,height: 356),
                           styleMask: [.titled,.closable,.miniaturizable], backing: .buffered, defer: false)
+        NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+            if self?.ambience.previewing == true { self?.ambience.stop() }
+        }
         window.isReleasedWhenClosed = false
         window.titlebarAppearsTransparent = true
         window.appearance = NSAppearance(named: .aqua)
@@ -57,9 +65,13 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         NSApp.activate(ignoringOtherApps: true)
         if let shade = shades.first { shade.makeKeyAndOrderFront(nil); return }
         if let gaze { gaze.makeKeyAndOrderFront(nil); return }
-        let height: CGFloat = session.phase == .ready ? 300 : 436
-        window.setContentSize(NSSize(width: 360, height: height))
+        resizeHome()
         window.makeKeyAndOrderFront(nil)
+    }
+
+    func resizeHome() {
+        let active = session.phase == .work || session.phase == .paused
+        window.setContentSize(Home.size(active: active, enabled: ambience.selection != "Off"))
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

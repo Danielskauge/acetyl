@@ -6,7 +6,8 @@ import sys
 import time
 from pathlib import Path
 
-from PyQt5.QtCore import QProcess, QSettings, Qt, QTimer, QRectF
+from PyQt5.QtCore import QProcess, QSettings, Qt, QTimer, QRectF, QUrl
+from PyQt5.QtMultimedia import QSoundEffect
 from PyQt5.QtGui import QColor, QFont, QIcon, QPainter, QPen
 from PyQt5.QtWidgets import (
     QApplication, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QMenu,
@@ -118,6 +119,115 @@ class Duration(QWidget):
         if dialog.exec_():
             self.select(spin.value())
         dialog.deleteLater()
+
+
+class Ambience(QWidget):
+    choices = ("Off", "Brown noise", "Light rain", "Soft wind")
+
+    def __init__(self, home):
+        super().__init__()
+        self.home = home
+        self.player = None
+        self.timeout = QTimer(self)
+        self.timeout.setSingleShot(True)
+        self.timeout.timeout.connect(self.stop)
+        self.setObjectName("row")
+        self.setAttribute(Qt.WA_StyledBackground)
+        box = QVBoxLayout(self)
+        box.setContentsMargins(0, 0, 0, 0)
+        box.setSpacing(0)
+        top = QWidget()
+        top.setFixedHeight(56)
+        row = QHBoxLayout(top)
+        row.setContentsMargins(0, 0, 0, 0)
+        row.addWidget(QLabel("Ambience"))
+        row.addStretch()
+        self.selector = QPushButton()
+        self.selector.setAccessibleName("Ambience")
+        self.selector.setCursor(Qt.PointingHandCursor)
+        menu = QMenu(self.selector)
+        self.selector.setMenu(menu)
+        for name in self.choices:
+            action = menu.addAction(name)
+            action.setCheckable(True)
+            action.triggered.connect(lambda checked, n=name: self.choose(n))
+        row.addWidget(self.selector)
+        box.addWidget(top)
+        self.controls = QWidget()
+        self.controls.setFixedHeight(40)
+        controls = QHBoxLayout(self.controls)
+        controls.setContentsMargins(0, 0, 0, 10)
+        self.preview = button("▶", self.toggle_preview)
+        self.preview.setToolTip("Preview for 10 seconds")
+        controls.addWidget(self.preview)
+        self.level = QSlider(Qt.Horizontal)
+        self.level.setRange(0, 100)
+        self.level.setValue(home.settings.value("ambientVolume", 35, type=int))
+        self.level.setAccessibleName("Ambience volume")
+        self.level.valueChanged.connect(self.volume)
+        controls.addWidget(self.level)
+        self.percent = QLabel(f"{self.level.value()}%")
+        self.percent.setMinimumWidth(40)
+        controls.addWidget(self.percent)
+        box.addWidget(self.controls)
+        name = home.settings.value("ambience", "Off")
+        self.choose(name if name in self.choices else "Off")
+
+    def choose(self, name):
+        self.stop()
+        self.name = name
+        self.home.settings.setValue("ambience", name)
+        self.selector.setText("▾   " + name)
+        for item in self.selector.menu().actions():
+            item.setChecked(item.text() == name)
+        self.controls.setVisible(name != "Off")
+        self.setFixedHeight(56 if name == "Off" else 96)
+        self.home.resize_home()
+        if self.home.phase == "work":
+            self.play()
+
+    def volume(self, n):
+        self.percent.setText(f"{n}%")
+        self.home.settings.setValue("ambientVolume", n)
+        if self.player:
+            self.player.setVolume(n / 100)
+
+    def toggle_preview(self):
+        if self.player:
+            self.stop()
+        else:
+            self.preview.setText("■")
+            self.play()
+            if self.player:
+                self.timeout.start(10000)
+
+    def play(self):
+        if self.name == "Off" or self.player:
+            return
+        path = Path(__file__).resolve().parent / "Audio" / (self.name + ".wav")
+        if not path.exists():
+            path = path.parent.parent.parent / "Audio" / path.name
+        self.player = QSoundEffect(self)
+        self.player.setLoopCount(QSoundEffect.Infinite)
+        self.player.setVolume(self.level.value() / 100)
+        self.player.statusChanged.connect(self.check_audio)
+        self.player.setSource(QUrl.fromLocalFile(str(path)))
+        if self.player:
+            self.player.play()
+
+    def check_audio(self):
+        if self.player and self.player.status() == QSoundEffect.Error:
+            self.stop()
+            self.percent.setText("Audio unavailable")
+
+    def stop(self):
+        self.timeout.stop()
+        self.preview.setText("▶")
+        self.percent.setText(f"{self.level.value()}%")
+        if self.player:
+            old, self.player = self.player, None
+            old.stop()
+            old.deleteLater()
 
 
 class Dial(QWidget):
@@ -234,11 +344,13 @@ class Acetyl(QWidget):
         self.rule = QWidget()
         self.rule.setFixedHeight(1)
         self.rule.setStyleSheet("background: #dcdcd6;")
-        box.addWidget(self.rule)
         self.dial = Dial()
         box.addWidget(self.dial, 0, Qt.AlignCenter)
         self.end = button("End session", self.reset)
         box.addWidget(self.end)
+        self.ambience = Ambience(self)
+        box.addWidget(self.ambience)
+        box.addWidget(self.rule)
         box.addStretch()
         self.primary = button("Start session   →", self.action, "primary")
         self.primary.setFixedHeight(50)
@@ -264,11 +376,17 @@ class Acetyl(QWidget):
         self.timer.setInterval(250)
 
     def layout_mode(self, active):
-        for item in (self.fix, self.work, self.rule, self.hint):
+        for item in (self.fix, self.work, self.hint):
             item.setVisible(not active)
         self.dial.setVisible(active)
         self.end.setVisible(active)
-        self.setFixedSize(360, 436 if active else 300)
+        self.ambience.preview.setVisible(not active)
+        self.resize_home()
+
+    def resize_home(self):
+        active = self.phase in ("work", "paused")
+        height = 492 if active else 356
+        self.setFixedSize(360, height + (40 if self.settings.value("ambience") != "Off" else 0))
 
     def toggle_sound(self):
         self.sound = not self.sound
@@ -279,7 +397,7 @@ class Acetyl(QWidget):
         self.audio.setIcon(QIcon.fromTheme("audio-volume-high" if self.sound else "audio-volume-muted",
                                            self.style().standardIcon(self.style().SP_MediaVolume if self.sound
                                                                      else self.style().SP_MediaVolumeMuted)))
-        self.audio.setToolTip("Mute sounds" if self.sound else "Enable sounds")
+        self.audio.setToolTip("Mute timer chimes" if self.sound else "Enable timer chimes")
 
     def chime(self, name):
         if self.sound:
@@ -292,6 +410,7 @@ class Acetyl(QWidget):
     def action(self):
         t = now()
         if self.phase == "ready":
+            self.ambience.stop()
             self.phase = "gaze"
             self.deadline = t + self.fix.value
             self.focus_screen = self.screen().name()
@@ -303,6 +422,7 @@ class Acetyl(QWidget):
                 self.finish()
                 return
             self.held = self.deadline - t
+            self.ambience.stop()
             self.phase = "paused"
             self.primary.setText("Resume")
             self.tick()
@@ -310,6 +430,7 @@ class Acetyl(QWidget):
         elif self.phase == "paused":
             self.deadline = t + self.held
             self.phase = "work"
+            self.ambience.play()
             self.primary.setText("Pause")
             self.timer.start()
             self.tick()
@@ -357,6 +478,7 @@ class Acetyl(QWidget):
             self.tray.show()
         self.showMinimized()
         if now() < self.deadline:
+            self.ambience.play()
             self.chime("message")
         self.tick()
 
@@ -382,6 +504,7 @@ class Acetyl(QWidget):
         self.tray.setToolTip(title)
 
     def finish(self):
+        self.ambience.stop()
         self.timer.stop()
         self.phase = "done"
         self.status.setText("Time’s up")
@@ -394,6 +517,7 @@ class Acetyl(QWidget):
                                                    "--icon=" + ICON, "Time’s up", "Your work session is complete."])
 
     def reset(self):
+        self.ambience.stop()
         self.timer.stop()
         self.clear_overlays()
         self.tray.hide()
