@@ -1,5 +1,7 @@
 # Acetyl
 
+[Website](https://danielskauge.github.io/acetyl/) · [Download for macOS](https://github.com/Danielskauge/acetyl/releases/latest/download/Acetyl.zip) · [Download for Ubuntu](https://github.com/Danielskauge/acetyl/releases/latest/download/Acetyl.deb)
+
 **One quiet minute before work. A clear signal to stop.**
 
 Acetyl is a small focus timer for macOS and Ubuntu. Start a session and your desktop gives way to a single, stationary point. When the point disappears, your work timer starts. When time is up, a full-screen message stays until you dismiss it, even with sound off.
@@ -25,6 +27,14 @@ The sound starts when fixation ends, pauses with the work timer, and stops when 
 During work, click the Mac menu bar countdown or restore the Ubuntu window from the dock to pause, resume, or end early. On Ubuntu, a tray menu is also available on supported desktops. Closing the controls keeps the timer running. Quitting the app ends the session.
 
 ## Install
+
+Visit the [download page](https://danielskauge.github.io/acetyl/) for the latest version and first-launch help. Acetyl follows the system light or dark setting on macOS and Ubuntu GNOME. The full-screen target and closing shade stay dark.
+
+**macOS 14 or newer** · Unzip Acetyl.zip and drag Acetyl into Applications. The universal build supports Apple Silicon and Intel. It is locally signed and has not been notarized by Apple. See [Apple’s guidance](https://support.apple.com/en-us/102445) if macOS cannot verify it.
+
+**Ubuntu 24.04 LTS** · Open Acetyl.deb with App Center or run `sudo apt install ./Acetyl.deb` from the download directory. If you previously installed from source, remove your old per-user Acetyl launcher so the system copy appears in Applications.
+
+## Build from source
 
 Download the [source ZIP](https://github.com/Danielskauge/acetyl/archive/refs/heads/main.zip) and extract it, or clone the repository. Run the commands below from the project directory.
 
