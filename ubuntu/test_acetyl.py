@@ -6,7 +6,7 @@ from unittest.mock import patch
 from PyQt5.QtCore import Qt, QSettings, QTimer
 from PyQt5.QtTest import QTest
 from PyQt5.QtWidgets import QApplication, QDialogButtonBox, QSpinBox, QPushButton
-from acetyl import Acetyl, STYLE
+from acetyl import Acetyl, STYLE, DARK
 
 
 class DesktopTest(unittest.TestCase):
@@ -69,6 +69,15 @@ class DesktopTest(unittest.TestCase):
         self.home.work.custom()
         self.assertEqual(self.home.work.value, 52)
         self.assertEqual(self.home.settings.value("minutes", type=int), 52)
+
+    def test_theme_switch(self):
+        self.addCleanup(self.app.setStyleSheet, STYLE)
+        for dark in (True, False):
+            self.app.setStyleSheet(STYLE + (DARK if dark else ""))
+            self.app.processEvents()
+            bg = self.home.grab().toImage().pixelColor(5, 5)
+            self.assertEqual(bg.lightness() < 128, dark)
+            self.assertEqual(self.home.work.selector.palette().buttonText().color().lightness() > 128, dark)
 
     def test_controls(self):
         h = self.home

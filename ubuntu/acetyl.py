@@ -27,6 +27,7 @@ QPushButton:hover, QPushButton:focus { background: #e8e7e1; }
 QPushButton::menu-indicator { width: 0; }
 QMenu::item { padding: 7px 20px; }
 QMenu::item:selected { background: #deded7; }
+#rule { background: #dcdcd6; }
 QMenu::separator { height: 1px; background: #dcdcd6; }
 #primary { background: #1f201f; color: #f7f6f0; font-weight: 600; font-size: 16px; border-radius: 14px; }
 #primary:hover, #primary:focus { background: #383936; }
@@ -37,6 +38,45 @@ QMenu::separator { height: 1px; background: #dcdcd6; }
 #dismiss:hover { background: #deded7; }
 QSpinBox { color: #1f201f; background: white; padding: 5px; }
 """
+
+
+DARK = """
+QWidget { color: #f7f6f0; }
+#home, QDialog, QMenu { background: #1f201f; }
+#row { border-top: 1px solid #424340; }
+#rule, QMenu::separator { background: #424340; }
+#hint { color: #b8b9b3; }
+QPushButton:hover, QPushButton:focus, QMenu::item:selected { background: #383936; }
+#primary { background: #f7f6f0; color: #1f201f; }
+#primary:hover, #primary:focus { background: #deded7; }
+QSpinBox { color: #f7f6f0; background: #343532; }
+"""
+
+
+def follow_theme(app):
+    fallback = app.palette().window().color().lightness() < 128
+
+    def apply(preference):
+        dark = preference == "prefer-dark" or (not preference and fallback)
+        app.setStyleSheet(STYLE + (DARK if dark else ""))
+
+    apply("")
+    if not shutil.which("gsettings"):
+        return
+    key = ["org.gnome.desktop.interface", "color-scheme"]
+    reader = QProcess(app)
+    reader.start("gsettings", ["get", *key])
+    if reader.waitForFinished(1000) and reader.exitCode() == 0:
+        apply(bytes(reader.readAllStandardOutput()).decode().strip().strip("'"))
+        watcher = QProcess(app)
+
+        def changed():
+            while watcher.canReadLine():
+                apply(bytes(watcher.readLine()).decode().split(":")[-1].strip().strip("'"))
+
+        watcher.readyReadStandardOutput.connect(changed)
+        watcher.start("gsettings", ["monitor", *key])
+        app.aboutToQuit.connect(watcher.terminate)
 
 
 def now():
@@ -240,13 +280,15 @@ class Dial(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         p.translate(110, 110)
+        dark = self.palette().windowText().color().lightness() > 128
+        major_color, minor_color = ("#c8c8bf", "#595a55") if dark else ("#555650", "#bfbfb9")
         for i in range(120):
             major = i % 10 == 0
-            color = ORANGE if i < self.fraction * 120 else ("#555650" if major else "#bfbfb9")
+            color = ORANGE if i < self.fraction * 120 else (major_color if major else minor_color)
             p.setPen(QPen(QColor(color), 1.6 if major else 1))
             p.drawLine(0, -108, 0, -94 if major else -102)
             p.rotate(3)
-        p.setPen(QColor(INK))
+        p.setPen(self.palette().windowText().color())
         for text, size, offset in [(self.clock, 43, 0), (self.state, 12, 42)]:
             font = QFont()
             font.setPixelSize(size)
@@ -343,7 +385,7 @@ class Acetyl(QWidget):
         box.addWidget(self.work)
         self.rule = QWidget()
         self.rule.setFixedHeight(1)
-        self.rule.setStyleSheet("background: #dcdcd6;")
+        self.rule.setObjectName("rule")
         self.dial = Dial()
         box.addWidget(self.dial, 0, Qt.AlignCenter)
         self.end = button("End session", self.reset)
@@ -542,7 +584,7 @@ if __name__ == "__main__":
     app.setDesktopFileName("acetyl")
     app.setWindowIcon(QIcon(ICON))
     app.setStyle("Fusion")
-    app.setStyleSheet(STYLE)
+    follow_theme(app)
     home = Acetyl(QSettings("Acetyl", "Acetyl"))
     home.show()
     sys.exit(app.exec_())

@@ -11,14 +11,14 @@ func icon() throws {
             let t = NSAffineTransform()
             t.scale(by: CGFloat(n)/100)
             t.concat()
-            NSColor(ink).setFill()
+            NSColor(charcoal).setFill()
             NSBezierPath(roundedRect: NSRect(x: 8,y: 8,width: 84,height: 84), xRadius: 19,yRadius: 19).fill()
             func disk(_ radius: CGFloat, _ color: NSColor) {
                 color.setFill()
                 NSBezierPath(ovalIn: NSRect(x: 50-radius,y: 50-radius,width: radius*2,height: radius*2)).fill()
             }
-            disk(27, NSColor(paper))
-            disk(22, NSColor(ink))
+            disk(27, NSColor(cream))
+            disk(22, NSColor(charcoal))
             NSRect(x: 48,y: 20,width: 4,height: 60).fill()
             NSRect(x: 20,y: 48,width: 60,height: 4).fill()
             disk(10, NSColor(accent))

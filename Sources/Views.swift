@@ -1,7 +1,17 @@
 import SwiftUI
 
-let ink = Color(red: 0.12, green: 0.125, blue: 0.12)
-let paper = Color(red: 0.968, green: 0.962, blue: 0.94)
+let charcoal = Color(red: 0.12, green: 0.125, blue: 0.12)
+let cream = Color(red: 0.968, green: 0.962, blue: 0.94)
+func adaptive(_ light: Color, _ dark: Color) -> Color {
+    let day = NSColor(light)
+    let night = NSColor(dark)
+    return Color(nsColor: NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? night : day
+    })
+}
+
+let ink = adaptive(charcoal, cream)
+let paper = adaptive(cream, charcoal)
 let accent = Color(red: 0.98, green: 0.32, blue: 0.12)
 let muted = ink.opacity(0.65)
 
@@ -9,11 +19,11 @@ struct Target: View {
     var body: some View {
         ZStack {
             Circle()
-            Rectangle().frame(width: 2, height: 24).foregroundStyle(ink)
-            Rectangle().frame(width: 24, height: 2).foregroundStyle(ink)
-            Circle().frame(width: 12).foregroundStyle(ink)
+            Rectangle().frame(width: 2, height: 24).foregroundStyle(charcoal)
+            Rectangle().frame(width: 24, height: 2).foregroundStyle(charcoal)
+            Circle().frame(width: 12).foregroundStyle(charcoal)
             Circle().frame(width: 6)
-        }.frame(width: 24, height: 24).foregroundStyle(paper)
+        }.frame(width: 24, height: 24).foregroundStyle(cream)
     }
 }
 
@@ -47,13 +57,13 @@ struct Completion: View {
             Image(systemName: "checkmark.circle").font(.system(size: 38)).foregroundStyle(accent)
             Text("Time’s up").font(.system(size: 52, weight: .semibold)).tracking(-1.5)
             Text("Your \(minutes)-minute work session is complete.")
-                .font(.system(size: 18)).foregroundStyle(paper.opacity(0.85))
+                .font(.system(size: 18)).foregroundStyle(cream.opacity(0.85))
             Button(action: dismiss) {
                 Text("Dismiss").font(.system(size: 16, weight: .semibold))
                     .padding(.horizontal, 36).padding(.vertical, 13)
-                    .foregroundStyle(ink).background(paper, in: Capsule())
+                    .foregroundStyle(charcoal).background(cream, in: Capsule())
             }.buttonStyle(.plain).padding(.top, 18)
-        }.foregroundStyle(paper).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.foregroundStyle(cream).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -186,6 +196,6 @@ struct Home: View {
             }
         }.buttonStyle(.plain).foregroundStyle(ink).padding(.horizontal, 32).padding(.bottom, 22)
             .padding(.top, 8).frame(width: size.width, height: size.height)
-            .onChange(of: audio.selection) { app.resizeHome() }.background(paper).environment(\.colorScheme, .light)
+            .onChange(of: audio.selection) { app.resizeHome() }.background(paper)
     }
 }

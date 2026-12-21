@@ -40,6 +40,17 @@ jobs:
         run: |
           HOME="$RUNNER_TEMP/acetyl-home" ./ubuntu/install.sh
           test -s "$RUNNER_TEMP/acetyl-home/.local/share/applications/acetyl.desktop"
+      - name: Build and test the Ubuntu installer
+        run: |
+          ./ubuntu/package.sh
+          sudo apt install -y ./.build/Acetyl.deb
+          test -x /usr/bin/acetyl
+          test -s "/usr/share/acetyl/Audio/Soft wind.wav"
+          QT_QPA_PLATFORM=offscreen timeout 3 acetyl || test $? = 124
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ubuntu-installer
+          path: .build/Acetyl.deb
   macos:
     runs-on: macos-latest
     timeout-minutes: 8

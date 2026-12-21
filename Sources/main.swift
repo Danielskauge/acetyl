@@ -50,7 +50,6 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         }
         window.isReleasedWhenClosed = false
         window.titlebarAppearsTransparent = true
-        window.appearance = NSAppearance(named: .aqua)
         window.backgroundColor = NSColor(paper)
         let home = NSHostingView(rootView: Home(app: self))
         home.sizingOptions = []
@@ -87,9 +86,9 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
         let screen = window.screen ?? NSScreen.main!
         let overlay = GazeWindow(contentRect: screen.frame, styleMask: .borderless, backing: .buffered, defer: false, screen: nil)
         overlay.setFrame(screen.frame, display: true)
-        overlay.backgroundColor = NSColor(ink)
+        overlay.backgroundColor = NSColor(charcoal)
         overlay.level = .screenSaver
-        overlay.contentView = NSHostingView(rootView: Target().frame(maxWidth: .infinity, maxHeight: .infinity).background(ink))
+        overlay.contentView = NSHostingView(rootView: Target().frame(maxWidth: .infinity, maxHeight: .infinity).background(charcoal))
         gaze = overlay
         activity = ProcessInfo.processInfo.beginActivity(options: .idleDisplaySleepDisabled, reason: "Visual fixation")
         overlay.makeKeyAndOrderFront(nil)
@@ -159,7 +158,7 @@ final class Controller: NSObject, NSApplicationDelegate, ObservableObject {
                               backing: .buffered, defer: false)
             panel.setFrame(screen.frame, display: true)
             panel.isOpaque = false
-            panel.backgroundColor = NSColor(ink).withAlphaComponent(0.91)
+            panel.backgroundColor = NSColor(charcoal).withAlphaComponent(0.91)
             panel.hasShadow = false
             panel.hidesOnDeactivate = false
             panel.level = .screenSaver
